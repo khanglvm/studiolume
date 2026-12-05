@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>StudioLume — 24 GPU-Synthesized Studio HDRI Lighting Domes for Three.js &amp; Blender</title>
+  <style>
+    :root {
+      --bg: #080b10;
+      --panel: #101620;
+      --panel-2: #161f2d;
+      --border: #233044;
+      --text: #e8eff8;
+      --muted: #8a9db5;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+
+    header { border-bottom: 1px solid var(--border); background: #0b0f17; padding: 14px 0; position: sticky; top: 0; z-index: 30; }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+    .nav-links { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .btn:hover { border-color: #3a506e; }
+    .btn-primary { background: #0e3047; border-color: #276891; color: #7dd3fc; }
+    .btn-primary:hover { background: #143f5c; }
+
+    main { padding: 24px 0 56px; }
+    .stage-grid { display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 18px; margin-bottom: 26px; }
+    @media (max-width: 960px) { .stage-grid { grid-template-columns: 1fr; } }
+
+    .stage-box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+    .stage-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .stage-title { font-size: 16px; font-weight: 700; }
+    .stage-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    select, input[type="range"] { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 12px; font-family: var(--mono); }
+    #gl-canvas { width: 100%; height: 420px; display: block; cursor: grab; background: #06090e; }
+    #gl-canvas:active { cursor: grabbing; }
+
+    .side-box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .env-thumb { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); background: #06090e; }
+    .meta-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .desc { font-size: 13px; color: #c4d3e6; margin: 0; }
+    pre.snippet { margin: 0; background: #070a0f; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-family: var(--mono); font-size: 11.5px; color: #b9d7f5; overflow-x: auto; white-space: pre; }
+    .cta-stack { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .pill { background: var(--panel); border: 1px solid var(--border); color: var(--muted); border-radius: 999px; padding: 6px 13px; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .pill.active { background: #102a3d; border-color: #2a6a91; color: var(--text); }
+
+    .catalog { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 1100px) { .catalog { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 760px) { .catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 500px) { .catalog { grid-template-columns: 1fr; } }
+
+    .rig-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; cursor: pointer; transition: border-color 140ms ease; text-align: left; padding: 0; color: inherit; font-family: inherit; display: flex; flex-direction: column; }
+    .rig-card:hover { border-color: #3c5878; }
+    .rig-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .rig-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #06090e; }
+    .rig-info { padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .rig-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .rig-name { font-size: 13.5px; font-weight: 700; }
+    .tag { font-family: var(--mono); font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
+    .tag-free { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+    .tag-pro { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; }
+    .rig-ev { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+    footer { border-top: 1px solid var(--border); padding: 18px 0 32px; font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <div class="brand">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="6" fill="#0e2233" stroke="#38bdf8" stroke-width="1.5"/>
+          <circle cx="12" cy="12" r="5" fill="#38bdf8" fill-opacity="0.25" stroke="#7dd3fc" stroke-width="1.5"/>
+          <path d="M12 4.5v2.2M12 17.3v2.2M4.5 12h2.2M17.3 12h2.2" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span>StudioLume</span>
+      </div>
+      <div class="nav-links">
+        <a class="btn" href="https://github.com/khanglvm/studiolume" target="_blank" rel="noopener">GitHub (6 Free MIT .hdr)</a>
+        <a id="pro-cta-top" class="btn btn-primary" href="https://whop.com/khang-le/studiolume-pro-24-4k-studio-hdri-lighting-domes/" target="_blank" rel="noopener">Get StudioLume Pro ($29 · 24 Rigs 1K–4K)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="stage-grid">
+      <div class="stage-box">
+        <div class="stage-bar">
+          <div id="active-name" class="stage-title">Obsidian Rim</div>
+          <div class="stage-controls">
+            <select id="mat-select" aria-label="Material">
+              <option value="0">Mirror Chrome</option>
+              <option value="1">Brushed Titanium</option>
+              <option value="2">Clearcoat Obsidian</option>
+            </select>
+            <select id="shape-select" aria-label="Mesh">
+              <option value="0">Torus Knot</option>
+              <option value="1">Material Sphere</option>
+            </select>
+            <label style="font-family:var(--mono);font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;">
+              EV <input id="exp-range" type="range" min="0.5" max="1.8" step="0.05" value="1.05" style="width:76px;" />
+            </label>
+          </div>
+        </div>
+        <canvas id="gl-canvas" width="960" height="420"></canvas>
+      </div>
+
+      <aside class="side-box">
+        <img id="env-img" class="env-thumb" alt="Equirectangular studio HDRI dome" />
+        <div class="meta-row">
+          <span id="meta-pack">01-dark-saas</span>
+          <span id="meta-ev">Peak: --</span>
+        </div>
+        <p id="active-desc" class="desc"></p>
+        <pre id="code-snippet" class="snippet"></pre>
+        <div class="cta-stack">
+          <a id="dl-starter" class="btn" style="display:none;" download>Download Free 1K .hdr</a>
+          <a id="pro-cta-side" class="btn btn-primary" href="https://whop.com/khang-le/studiolume-pro-24-4k-studio-hdri-lighting-domes/" target="_blank" rel="noopener">Unlock All 24 Rigs (1K / 2K / 4K) — $29</a>
+        </div>
+      </aside>
+    </section>
+
+    <div id="filter-bar" class="filter-bar" role="tablist">
+      <button class="pill active" data-pack="all" type="button">All 24 Rigs</button>
+      <button class="pill" data-pack="01-dark-saas" type="button">Dark SaaS</button>
+      <button class="pill" data-pack="02-luxury-chrome" type="button">Luxury Chrome</button>
+      <button class="pill" data-pack="03-frosted-glass" type="button">Frosted Glass</button>
+      <button class="pill" data-pack="04-automotive-cyclorama" type="button">Automotive</button>
+      <button class="pill" data-pack="05-warm-editorial" type="button">Warm Editorial</button>
+      <button class="pill" data-pack="06-cyber-neon" type="button">Cyber Neon</button>
+    </div>
+
+    <section id="catalog" class="catalog" aria-label="Studio HDRI catalog"></section>
+  </main>
+
+  <footer class="wrap">
+    <div>StudioLume · 32-bit Radiance .hdr Studio Lighting Domes for Three.js, React Three Fiber, Blender &amp; Unreal</div>
+    <div><a href="https://whop.com/khang-le/" target="_blank" rel="noopener" style="color:var(--accent);">DevCraft Studio Storefront</a></div>
+  </footer>
+
+  <script>
+    const state = {
+      rigs: [],
+      pack: 'all',
+      active: null,
+      mat: 0,
+      shape: 0,
+      exposure: 1.05,
+      rotY: 0.4,
+      rotX: 0.25,
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // Lightweight real-time WebGL2 raymarched PBR showcase illuminated by active equirectangular dome
+    const canvas = $('gl-canvas');
+    const gl = canvas.getContext('webgl2', { antialias: true });
+    let program, envTex, uLoc = {};
+
+    const VS = `#version 300 es
+      in vec2 aPos;
+      out vec2 vUv;
+      void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
+
+    const FS = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      out vec4 fragColor;
+      uniform sampler2D uEnv;
+      uniform vec2 uRes;
+      uniform vec2 uRot;
+      uniform int uMat;
+      uniform int uShape;
+      uniform float uExp;
+
+      const float PI = 3.14159265359;
+
+      mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+
+      vec3 sampleEnv(vec3 d) {
+        vec3 n = normalize(d);
+        float u = atan(n.z, n.x) / (2.0 * PI) + 0.5;
+        float v = acos(clamp(n.y, -1.0, 1.0)) / PI;
+        vec3 c = texture(uEnv, vec2(u, v)).rgb;
+        return pow(c, vec3(2.2)) * 2.2;
+      }
+
+      float sdTorusKnot(vec3 p) {
+        float r = length(p.xz);
+        float a = atan(p.z, p.x);
+        vec2 q = vec2(r - 0.85, p.y);
+        q = rot(a * 1.5) * q;
+        q.x = abs(q.x) - 0.26;
+        return length(q) - 0.16;
+      }
+
+      float mapScene(vec3 p) {
+        p.xz = rot(uRot.x) * p.xz;
+        p.yz = rot(uRot.y) * p.yz;
+        if (uShape == 1) return length(p) - 0.92;
+        return sdTorusKnot(p);
+      }
+
+      vec3 calcNormal(vec3 p) {
+        vec2 e = vec2(0.0015, -0.0015);
+        return normalize(
+          e.xyy * mapScene(p + e.xyy) +
+          e.yyx * mapScene(p + e.yyx) +
+          e.yxy * mapScene(p + e.yxy) +
+          e.xxx * mapScene(p + e.xxx)
+        );
+      }
+
+      vec3 aces(vec3 x) {
+        return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+      }
+
+      void main() {
+        vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
+        vec3 ro = vec3(0.0, 0.0, 2.75);
+        vec3 rd = normalize(vec3(uv, -1.45));
+
+        float t = 0.0;
+        bool hit = false;
+        for (int i = 0; i < 64; i++) {
+          vec3 p = ro + rd * t;
+          float d = mapScene(p);
+          if (d < 0.0015) { hit = true; break; }
+          t += d * 0.85;
+          if (t > 6.5) break;
+        }
+
+        vec3 col = sampleEnv(rd) * 0.22 + vec3(0.015, 0.02, 0.028);
+
+        if (hit) {
+          vec3 p = ro + rd * t;
+          vec3 n = calcNormal(p);
+          vec3 v = -rd;
+          float ndv = clamp(dot(n, v), 0.0, 1.0);
+          vec3 r = reflect(-v, n);
+
+          if (uMat == 0) {
+            vec3 fres = mix(vec3(0.88), vec3(1.0), pow(1.0 - ndv, 5.0));
+            col = sampleEnv(r) * fres;
+          } else if (uMat == 1) {
+            vec3 acc = vec3(0.0);
+            acc += sampleEnv(r);
+            acc += sampleEnv(r + vec3(0.08, 0.05, 0.0));
+            acc += sampleEnv(r + vec3(-0.08, 0.05, 0.0));
+            acc += sampleEnv(r + vec3(0.0, -0.08, 0.06));
+            acc += sampleEnv(r + vec3(0.0, 0.08, -0.06));
+            col = (acc * 0.2) * vec3(0.92, 0.87, 0.80);
+          } else {
+            float fres = 0.05 + 0.95 * pow(1.0 - ndv, 5.0);
+            vec3 diff = sampleEnv(n) * vec3(0.045, 0.055, 0.075);
+            vec3 spec = sampleEnv(r);
+            col = mix(diff, spec, fres);
+          }
+        }
+
+        col = pow(aces(col * uExp), vec3(1.0 / 2.2));
+        fragColor = vec4(col, 1.0);
+      }`;
+
+    function initGL() {
+      if (!gl) return;
+      const sh = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      };
+      program = gl.createProgram();
+      gl.attachShader(program, sh(gl.VERTEX_SHADER, VS));
+      gl.attachShader(program, sh(gl.FRAGMENT_SHADER, FS));
+      gl.linkProgram(program);
+      gl.useProgram(program);
+
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(program, 'aPos');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+      envTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, envTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([20, 28, 40, 255]));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+      for (const name of ['uEnv', 'uRes', 'uRot', 'uMat', 'uShape', 'uExp']) {
+        uLoc[name] = gl.getUniformLocation(program, name);
+      }
+      requestAnimationFrame(drawLoop);
+    }
+
+    function uploadEnvImage(url) {
+      if (!gl) return;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        gl.bindTexture(gl.TEXTURE_2D, envTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      };
+      img.src = url;
+    }
+
+    function drawLoop() {
+      if (!gl) return;
+      if (!state.dragging) state.rotY += 0.0045;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.useProgram(program);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, envTex);
+      gl.uniform1i(uLoc.uEnv, 0);
+      gl.uniform2f(uLoc.uRes, canvas.width, canvas.height);
+      gl.uniform2f(uLoc.uRot, state.rotY, state.rotX);
+      gl.uniform1i(uLoc.uMat, state.mat);
+      gl.uniform1i(uLoc.uShape, state.shape);
+      gl.uniform1f(uLoc.uExp, state.exposure);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      requestAnimationFrame(drawLoop);
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      state.dragging = true;
+      state.lastX = e.clientX;
+      state.lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!state.dragging) return;
+      state.rotY += (e.clientX - state.lastX) * 0.01;
+      state.rotX = Math.max(-1.2, Math.min(1.2, state.rotX + (e.clientY - state.lastY) * 0.01));
+      state.lastX = e.clientX;
+      state.lastY = e.clientY;
+    });
+    canvas.addEventListener('pointerup', () => { state.dragging = false; });
+
+    function selectRig(rig) {
+      state.active = rig;
+      $('active-name').textContent = rig.name;
+      $('env-img').src = rig.previewEnv;
+      $('meta-pack').textContent = rig.pack;
+      $('meta-ev').textContent = `Peak Radiance: ${rig.peakRadiance}x`;
+      $('active-desc').textContent = rig.summary;
+      $('code-snippet').textContent = `<Environment files="/hdr/${rig.id}-1k.hdr" environmentIntensity={1.05} />`;
+
+      const dl = $('dl-starter');
+      if (rig.starterHdr) {
+        dl.href = `./${rig.starterHdr}`;
+        dl.style.display = 'inline-flex';
+      } else {
+        dl.style.display = 'none';
+      }
+
+      uploadEnvImage(rig.previewEnv);
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      const items = state.pack === 'all' ? state.rigs : state.rigs.filter((r) => r.pack === state.pack);
+      $('catalog').innerHTML = items.map((r) => `
+        <button type="button" class="rig-card ${state.active?.id === r.id ? 'selected' : ''}" data-id="${r.id}">
+          <img src="${r.previewCard}" alt="${r.name} 3-sphere material preview" loading="lazy" />
+          <div class="rig-info">
+            <div class="rig-top">
+              <span class="rig-name">${r.name}</span>
+              <span class="tag ${r.starter ? 'tag-free' : 'tag-pro'}">${r.starter ? 'MIT Free' : 'Pro 4K'}</span>
+            </div>
+            <div class="rig-ev">${r.pack} · ${r.peakRadiance}x EV</div>
+          </div>
+        </button>
+      `).join('');
+
+      document.querySelectorAll('.rig-card').forEach((btn) => {
+        btn.onclick = () => {
+          const rig = state.rigs.find((x) => x.id === btn.dataset.id);
+          if (rig) selectRig(rig);
+        };
+      });
+    }
+
+    document.querySelectorAll('.pill').forEach((p) => {
+      p.onclick = () => {
+        document.querySelectorAll('.pill').forEach((x) => x.classList.remove('active'));
+        p.classList.add('active');
+        state.pack = p.dataset.pack;
+        renderCatalog();
+      };
+    });
+
+    $('mat-select').onchange = (e) => { state.mat = Number(e.target.value); };
+    $('shape-select').onchange = (e) => { state.shape = Number(e.target.value); };
+    $('exp-range').oninput = (e) => { state.exposure = Number(e.target.value); };
+
+    initGL();
+    fetch('./manifest.json').then((r) => r.json()).then((data) => {
+      state.rigs = data;
+      if (data.length) selectRig(data[0]);
+    });
+  </script>
+</body>
+</html>
