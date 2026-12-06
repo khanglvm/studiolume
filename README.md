@@ -55,4 +55,6 @@ Need all 24 calibrated lighting rigs across web, real-time, and cinema resolutio
 - React Three Fiber, Three.js, and Blender World Shader integration presets
 - Perpetual royalty-free commercial license (`LICENSE-COMMERCIAL.md`)
 
-Also available alongside our other developer kits on [Whop](https://whop.com/khang-le/): [SonicLaunch](https://github.com/khanglvm/soniclaunch), [ShaderLoop](https://github.com/khanglvm/shaderloop), and [ClipVault](https://github.com/khanglvm/clipvault).
+**Bundle and Save $28:** Get **StudioLume Pro + TerraKit Pro + FormaProps Pro** together in the [3D Creator Studio Bundle ($59 one-time on Whop)](https://whop.com/khang-le/3d-creator-studio-bundle-studiolume-terrakit-formaprops/).
+
+Also available alongside our other developer kits on [Whop](https://whop.com/khang-le/): [TerraKit](https://khanglvm.github.io/terrakit/), [FormaProps](https://khanglvm.github.io/formaprops/), [SonicLaunch](https://github.com/khanglvm/soniclaunch), [ShaderLoop](https://github.com/khanglvm/shaderloop), and [ClipVault](https://github.com/khanglvm/clipvault).
